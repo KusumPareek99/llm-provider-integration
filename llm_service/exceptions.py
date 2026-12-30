@@ -1,34 +1,42 @@
-class ApiError(Exception):
-    """Base class for every error our API client raises."""
+
+class LLMServiceError(Exception):
+    """Base class for every error raised by the LLM service."""
 
 
-class ApiTimeoutError(ApiError):
-    """The API did not answer in time (worth retrying)."""
+class ProviderTimeoutError(LLMServiceError):
+    """The LLM service did not respond in time."""
 
 
-class RateLimitError(ApiError):
-    """HTTP 429: too many requests (retry after a pause)."""
+class RateLimitError(LLMServiceError):
+    """HTTP 429: Too many requests. Retry after a pause."""
 
     def __init__(self, message: str, retry_after: float | None = None) -> None:
         super().__init__(message)
         self.retry_after = retry_after
 
 
-class AuthenticationError(ApiError):
-    """HTTP 401 or 403 (retrying won't help)."""
+class AuthenticationError(LLMServiceError):
+    """HTTP 401 or 403: Authentication failed. Retrying will not help."""
 
 
-class InvalidResponseError(ApiError):
-    """The reply was not what we expected (retrying won't help)."""
-
-class ServerError(ApiError):
-  """HTTP 5xx (worth retrying)"""
-
-class ApiConnectionError(ApiError):
-  """Network failure other than timeout (worth retrying)."""
+class ServerError(LLMServiceError):
+    """HTTP 5xx: Server-side error. Worth retrying."""
 
 
-class ConfigError(Exception):
-    """A required setting is missing or invalid."""
+class InvalidRequestError(LLMServiceError):
+    """The request was invalid. Retrying without changes will not help."""
 
-RETRYABLE = (ApiTimeoutError, RateLimitError, ServerError, ApiConnectionError)
+
+class InvalidResponseError(LLMServiceError):
+    """The response was unexpected or malformed. Retrying will not help."""
+
+
+# Retryable exceptions:
+# - TimeoutError: The request may succeed on retry.
+# - RateLimitError: Retry after the specified retry_after delay.
+# - ServerError: Temporary server-side failure.
+#
+# AuthenticationError, InvalidRequestError, and InvalidResponseError
+# are not retryable because retrying the same request will not resolve them.
+
+RETRYABLE = (TimeoutError, RateLimitError, ServerError,)
